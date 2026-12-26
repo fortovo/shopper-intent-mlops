@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мониторинг модели</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:36px 5%;max-width:1220px;font:16px/1.5 system-ui;background:#f3f5f8;color:#182b43}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.04em;margin:4px 0}
+a{color:#1454aa}small,p{color:#52667c}h2{font-size:18px;margin:0}p{margin:6px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:24px 0}
+article,section{background:white;border:1px solid #dfe5ec;border-radius:14px;padding:22px}
+strong{font-variant-numeric:tabular-nums;display:block;font-size:30px}
+svg{display:block;width:100%;height:64px;margin:12px 0}
+#flag{font-weight:600;color:#166756;background:#def6eb;padding:6px 12px;border-radius:8px}
+#flag.warn{background:#ffeadc;color:#9a390a}
+.bar{display:grid;grid-template-columns:minmax(8em,1fr) 2fr 4em;gap:14px;align-items:center;border-top:1px solid #ecf0f3;padding:8px 0;font-size:14px}
+.track{background:#edf1f6;overflow:hidden;border-radius:4px}
+.fill{height:10px;background:#117c70}.bar b{text-align:right;font-variant-numeric:tabular-nums}
+</style>
+<header><div><small id="model">ML SERVICE</small><h1>Мониторинг предсказаний</h1></div><a href="/docs">Документация API ↗</a></header>
+<p id="status" role="status">Подключение…</p>
+<div class="grid"></div>
+<section>
+<div class="row"><h2>Дрейф входных признаков</h2><span id="flag"></span></div>
+<p id="window"></p>
+<div id="bars"></div>
+<small>PSI сравнивает распределение признака с обучающей выборкой. Порог 0,25. Если три или более признака превысили порог в двух окнах подряд, проверьте датчики и качество прогнозов.</small>
+</section>
+<script>
+const $=s=>document.querySelector(s);
+const cards=[['total','Запросы','за время работы'],['p50_ms','Медиана, мс','последние запросы'],['p95_ms','95-й перцентиль, мс','последние запросы'],['error_pct','Доля ошибок, %','HTTP 4xx и 5xx']];
+function plot(key,title,label,s){
+ const v=[...s.history,s].map(x=>x[key]), max=Math.max(.001,...v);
+ const points=v.map((n,i)=>[i*200/Math.max(1,v.length-1),60-56*n/max].join(',')).join(' ');
+ return `<article><h2>${title}</h2><strong>${s.total?s[key]:'—'}</strong>
+ <svg viewBox="0 0 200 64" preserveAspectRatio="none" aria-hidden="true">
+ <path d="M0 60H200 M0 32H200 M0 4H200" stroke="#edf1f6"/>
+ <polyline stroke="${key==='error_pct'?'#bc5525':'#1069c5'}" stroke-width="2.5" fill="none" points="${points}"/></svg>
+ <small>${label}</small></article>`;
+}
+async function refresh(){
+ try {
+ const r=await fetch('/monitor',{cache:'no-store'});if(!r.ok)throw Error();
+ const s=await r.json();
+ $('#model').textContent='Версия модели · '+s.version;
+ $('#status').textContent=`Обновлено в ${new Date().toLocaleTimeString('ru-RU')} · Окно до ${s.window} запросов · Графики с шагом в 25 запросов · Всего ошибок ${s.errors}`;
+ $('.grid').innerHTML=cards.map(c=>plot(...c,s)).join('');
+ $('#flag').textContent=s.investigate?'Проверить качество':s.streak?'Обнаружен сдвиг':s.windows?'Устойчивого сдвига нет':'Сбор данных';
+ $('#flag').className=s.streak?'warn':'';
+ $('#window').textContent=`Завершено окон — ${s.windows}. В новом окне ${s.processed} из ${s.window} успешных прогнозов. Показаны значения последнего полного окна.`;
+ const entries=Object.entries(s.psi).sort((a,b)=>b[1]-a[1]);
+ const max=Math.max(0.5,...Object.values(s.psi));
+ $('#bars').replaceChildren();
+ for(const [name,value] of entries){
+ const el=document.createElement('div');el.className='bar';
+ el.innerHTML=`<span></span><div class="track"><div class="fill" style="width:${100*value/max}%;background:${value>=.25?'#c46221':'#117c70'}"></div></div><b>${value.toFixed(3)}</b>`;
+ el.firstChild.textContent=name;$('#bars').append(el);
+ }
+ }catch{$('#status').textContent='Сервис недоступен. Данные не обновляются.'}
+ finally{setTimeout(refresh,3000)}
+}
+refresh();
+</script>
+</html>

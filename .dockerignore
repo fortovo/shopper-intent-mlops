@@ -1,0 +1,8 @@
+*
+!requirements-api.txt
+!features.py
+!monitoring.py
+!api.py
+!dashboard.html
+!model.joblib
+!example.json

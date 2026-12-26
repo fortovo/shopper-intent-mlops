@@ -1,0 +1,30 @@
+stages:
+  fetch:
+    cmd: python fetch.py
+    deps: [fetch.py]
+    outs: [shoppers.csv]
+  prepare:
+    cmd: python prepare.py
+    deps: [prepare.py, features.py, shoppers.csv]
+    params: [seed, test_fraction]
+    outs:
+      - split/train.csv
+      - split/test.csv
+      - statistics.csv:
+          cache: false
+      - profile.json:
+          cache: false
+  train:
+    cmd: python train.py
+    deps: [train.py, features.py, monitoring.py, split/train.csv, requirements.txt, requirements-api.txt]
+    params: [seed, folds, sampling_ratio, jitter, thresholds, candidates]
+    outs:
+      - build/model.joblib
+      - experiments.csv:
+          cache: false
+  evaluate:
+    cmd: python evaluate.py
+    deps: [evaluate.py, train.py, features.py, split/test.csv, build/model.joblib, experiments.csv, profile.json, statistics.csv, params.yaml]
+    metrics:
+      - metrics.json:
+          cache: false
