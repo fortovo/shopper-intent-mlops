@@ -3,3 +3,4 @@ PyYAML==6.0.2
 mlflow==3.5.1
 SQLAlchemy>=2.0,<2.1
 dvc==3.63.0
+pathspec==0.12.1
