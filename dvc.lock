@@ -1,0 +1,166 @@
+schema: '2.0'
+stages:
+  fetch:
+    cmd: python fetch.py
+    deps:
+    - path: fetch.py
+      hash: md5
+      md5: 0000afe10fae28c3965b70c5a3ed8760
+      size: 922
+    outs:
+    - path: shoppers.csv
+      hash: md5
+      md5: cc6ec1db03b4f10f8de52c56ff48b085
+      size: 1072063
+  prepare:
+    cmd: python prepare.py
+    deps:
+    - path: features.py
+      hash: md5
+      md5: 45acf3bf0cd68a583d1514a8bea2fc13
+      size: 1593
+    - path: prepare.py
+      hash: md5
+      md5: 2f461fb6c0232d3d64453c6d90919dfb
+      size: 2069
+    - path: shoppers.csv
+      hash: md5
+      md5: cc6ec1db03b4f10f8de52c56ff48b085
+      size: 1072063
+    params:
+      params.yaml:
+        seed: 42
+        test_fraction: 0.2
+    outs:
+    - path: profile.json
+      hash: md5
+      md5: aa078e87d4a87f385c102cde3ef7a04e
+      size: 1455
+    - path: split/test.csv
+      hash: md5
+      md5: 4d3392befda3b4de36d230e7db9dd66b
+      size: 197512
+    - path: split/train.csv
+      hash: md5
+      md5: 44934d3d0cb0683f45d80d34ec1c79aa
+      size: 788018
+    - path: statistics.csv
+      hash: md5
+      md5: 45be6d196446332159cb5088bc67476a
+      size: 1658
+  train:
+    cmd: python train.py
+    deps:
+    - path: features.py
+      hash: md5
+      md5: 45acf3bf0cd68a583d1514a8bea2fc13
+      size: 1593
+    - path: monitoring.py
+      hash: md5
+      md5: 88e0967f55b1b5f1ff8bf950d3414b82
+      size: 2822
+    - path: requirements-api.txt
+      hash: md5
+      md5: c988ebc2a73db9fd73e5ea29f35c7c44
+      size: 125
+    - path: requirements.txt
+      hash: md5
+      md5: 5f4079e8c743724e8aaf6b69dde87703
+      size: 102
+    - path: split/train.csv
+      hash: md5
+      md5: 44934d3d0cb0683f45d80d34ec1c79aa
+      size: 788018
+    - path: train.py
+      hash: md5
+      md5: 8223123889e0f894a0a6bb24a9876d83
+      size: 4106
+    params:
+      params.yaml:
+        candidates:
+        - family: logistic
+          C: 0.1
+        - family: logistic
+          C: 1.0
+        - family: forest
+          min_samples_leaf: 3
+          n_estimators: 150
+        - family: forest
+          min_samples_leaf: 10
+          n_estimators: 150
+        - family: boosting
+          max_leaf_nodes: 7
+          max_iter: 120
+        - family: boosting
+          max_leaf_nodes: 15
+          max_iter: 120
+        folds: 5
+        jitter: 0.02
+        sampling_ratio: 0.4
+        seed: 42
+        thresholds:
+        - 0.15
+        - 0.2
+        - 0.25
+        - 0.3
+        - 0.35
+        - 0.4
+        - 0.45
+        - 0.5
+        - 0.55
+        - 0.6
+        - 0.65
+        - 0.7
+    outs:
+    - path: build/model.joblib
+      hash: md5
+      md5: bfd817e57ad470ffc9133999ebfb2c1b
+      size: 94589
+    - path: experiments.csv
+      hash: md5
+      md5: 23ff028f640ad901c8dce289ebd49111
+      size: 1232
+  evaluate:
+    cmd: python evaluate.py
+    deps:
+    - path: build/model.joblib
+      hash: md5
+      md5: bfd817e57ad470ffc9133999ebfb2c1b
+      size: 94589
+    - path: evaluate.py
+      hash: md5
+      md5: b519038f5cc79da1c5bfdbeafbf2c5df
+      size: 1710
+    - path: experiments.csv
+      hash: md5
+      md5: 23ff028f640ad901c8dce289ebd49111
+      size: 1232
+    - path: features.py
+      hash: md5
+      md5: 45acf3bf0cd68a583d1514a8bea2fc13
+      size: 1593
+    - path: params.yaml
+      hash: md5
+      md5: 9dd8afe289966da20d6cb7a28241d1de
+      size: 469
+    - path: profile.json
+      hash: md5
+      md5: aa078e87d4a87f385c102cde3ef7a04e
+      size: 1455
+    - path: split/test.csv
+      hash: md5
+      md5: 4d3392befda3b4de36d230e7db9dd66b
+      size: 197512
+    - path: statistics.csv
+      hash: md5
+      md5: 45be6d196446332159cb5088bc67476a
+      size: 1658
+    - path: train.py
+      hash: md5
+      md5: 8223123889e0f894a0a6bb24a9876d83
+      size: 4106
+    outs:
+    - path: metrics.json
+      hash: md5
+      md5: 95945105f95e470a902109931e69bb11
+      size: 325
