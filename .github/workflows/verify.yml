@@ -1,0 +1,48 @@
+name: Verify MLOps
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      MLFLOW_ENABLE_TELEMETRY: "false"
+      DVC_NO_ANALYTICS: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Reproduce training and check DVC cache
+        run: |
+          dvc repro --force
+          dvc metrics show
+          dvc push
+          dvc status
+          MODEL_PATH=build/model.joblib make test
+      - name: Deploy candidate and exercise HTTP endpoints
+        run: |
+          cp build/model.joblib model.joblib
+          make serve
+          python demo.py --drift
+          docker compose ps
+      - if: always()
+        run: docker compose logs --tail 15 && docker compose down
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shopper-intent
+          path: |
+            build/model.joblib
+            dvc.lock
+            metrics.json
+            experiments.csv
+            statistics.csv
+            profile.json
